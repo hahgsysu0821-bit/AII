@@ -55,7 +55,7 @@
   .chk input{width:auto}
   
   .stat{font-size:11px;color:var(--m);margin-top:6px}
-  .keyrow{display:grid;grid-template-columns:1fr auto;gap:6px}
+  .keyrow{display:grid;grid-template-columns:1fr auto auto;gap:6px}
   .mlist{max-height:320px;overflow:auto;border:1px solid var(--bd);border-radius:8px;margin-top:8px;display:none}
   .mitem{display:flex;justify-content:space-between;gap:8px;padding:7px 8px;border-bottom:1px solid var(--bd);cursor:pointer;font-size:12px}
   .mitem:last-child{border-bottom:0}
@@ -99,7 +99,7 @@
       <div class="stat" id="sstat">No space loaded. Paste an id, e.g. fffiloni/stable-diffusion-img2img</div>
 
       <div style="margin-top:10px"><label for="hftoken">HF token (optional)</label>
-        <div class="keyrow"><input type="password" id="hftoken" placeholder="hf_... (optional)"><button class="sec" id="hftokenbtn">Save</button></div>
+        <div class="keyrow"><input type="password" id="hftoken" placeholder="hf_... (optional)"><button class="sec" id="hftokenbtn">Save</button><button class="sec" id="hftokenget">Get HF token</button></div>
       </div>
       <div class="chk"><input type="checkbox" id="rememberToken"><label for="rememberToken" style="margin:0">Remember token in this browser (localStorage)</label></div>
       <div class="chk"><input type="checkbox" id="rotate" checked><label for="rotate" style="margin:0">Rotate session on every refresh (new session id + cache-bust)</label></div>
@@ -307,6 +307,7 @@ try{
 $('dv').textContent=(+$('denoise').value).toFixed(2);
 const keepUi=()=>localStorage.setItem('ui',JSON.stringify({prompt:$('prompt').value,neg:$('neg').value,denoise:$('denoise').value,size:$('size').value,space:$('space').value,seed:$('seed').value}));
 $('hftokenbtn').onclick=()=>{const t=$('hftoken').value.trim();if($('rememberToken').checked&&t)localStorage.setItem('hf_token',t);else localStorage.removeItem('hf_token');log('HF token saved (only in this browser).');};
+$('hftokenget').onclick=()=>{window.open('https://huggingface.co/settings/tokens','_blank');};
 if($('clearHf'))$('clearHf').onclick=()=>{clearSameOriginStorage();newSession();log('Cleared.');};
 $('refresh').onclick=()=>{keepUi();newSession();location.reload();};
 $('denoise').oninput=()=>{$('dv').textContent=(+$('denoise').value).toFixed(2);keepUi();};
