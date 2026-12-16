@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head><style>
+@font-face {
+  font-family: "Optimistic";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/OptimisticAI_VF_Optimized.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Optimistic Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/OptimisticMono_W_TextRegular.woff2") format("woff2");
+}
+:where(html) {
+  font-family: "Optimistic", system-ui, sans-serif;
+}
+:where(code, pre, kbd, samp) {
+  font-family: "Optimistic Mono", ui-monospace, monospace;
+}
+</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Make Image Free</title>
+<style>
+  :root{--f:#f3f4f6;--m:#9ca3af;--card:#1f2937;--inp:#111827;--bd:#374151;--pri:#e5e7eb;--sec:#374151;--secf:#f3f4f6;--err:#f87171}
+  *{box-sizing:border-box}
+  body{margin:0;padding:18px;background:#111827;color:var(--f);font:400 14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+  .wrap{max-width:880px;margin:0 auto}
+  h1{font-size:17px;font-weight:600;margin:0 0 4px}
+  .sub{color:var(--m);font-size:12px;margin:0 0 12px}
+  .grid{display:grid;grid-template-columns:240px 1fr;gap:14px}
+  @media (max-width:700px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px}
+  label{display:block;font-size:11px;color:var(--m);margin:0 0 4px}
+  textarea,input[type=number],input[type=text],input[type=password],select{width:100%;background:var(--inp);color:var(--f);border:1px solid var(--bd);border-radius:8px;padding:7px 8px;font:400 12px/1.4 inherit;resize:vertical}
+  textarea:focus,select:focus,input:focus{outline:none;border-color:#fff}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .drop{border:1px dashed var(--bd);border-radius:10px;padding:10px;text-align:center;cursor:pointer;min-height:150px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;color:var(--m);font-size:12px}
+  .drop img{max-width:100%;max-height:200px;border-radius:8px;display:block}
+  .btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  button{border:0;border-radius:8px;padding:8px 14px;font:500 12px/1 inherit;cursor:pointer;background:var(--pri);color:#111827}
+  button.sec{background:var(--sec);color:var(--secf)}
+  button:disabled{opacity:.45;cursor:default}
+  .log{margin-top:12px;font-size:12px;color:var(--m);min-height:18px;white-space:pre-wrap}
+  .log.bad{color:var(--err)}
+  .out{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap}
+  .out figure{margin:0}
+  .out img{max-width:100%;border-radius:10px;border:1px solid var(--bd);display:block}
+  .out a{font-size:11px;color:#fff}
+  .chk{display:flex;align-items:center;gap:6px;font-size:12px;margin-top:8px}
+  .chk input{width:auto}
+  
+  .stat{font-size:11px;color:var(--m);margin-top:6px}
+  .keyrow{display:grid;grid-template-columns:1fr auto;gap:6px}
+  .mlist{max-height:320px;overflow:auto;border:1px solid var(--bd);border-radius:8px;margin-top:8px;display:none}
+  .mitem{display:flex;justify-content:space-between;gap:8px;padding:7px 8px;border-bottom:1px solid var(--bd);cursor:pointer;font-size:12px}
+  .mitem:last-child{border-bottom:0}
+  .mitem:hover{background:#374151}
+  .mitem b{font-weight:600;word-break:break-all}
+  .mitem span{color:var(--m);white-space:nowrap;font-size:11px}
+  .mtabs{display:flex;gap:6px;margin-top:8px}
+  
+  code{font-family:ui-monospace,monospace;font-size:11px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Make Image Free</h1>
+  <p class="sub">HF Space only.</p>
+  <div class="grid">
+    <div>
+      <div class="card">
+        <label>Source image</label>
+        <div class="drop" id="drop">Click or drop an image<input type="file" id="file" accept="image/*" hidden></div>
+        <div class="row">
+          <div><label for="size">Long side</label>
+            <select id="size"><option value="512">512 px</option><option value="768" selected>768 px</option><option value="1024">1024 px</option></select>
+          </div>
+          <div><label for="steps">Steps</label><input type="number" id="steps" value="20" min="8" max="60"></div>
+        </div>
+      </div>
+      <div class="btns"><button id="go" disabled>Generate</button><button class="sec" id="stop" disabled>Cancel</button></div>
+      <div class="btns"><button class="sec" id="refresh">Reload / New session</button><button class="sec" id="save">Save page</button></div>
+      
+    </div>
+    <div class="card">
+      <label for="prompt">Prompt</label>
+      <textarea id="prompt" rows="4">keep the same face and pose, same character, clean cel shading, full body, plain white background</textarea>
+      <label for="neg" style="margin-top:8px">Negative prompt</label>
+      <textarea id="neg" rows="2">text, watermark, extra limbs, bad hands, blurry, lowres</textarea>
+
+      <div style="margin-top:10px"><label for="space">Hugging Face Space id</label>
+        <input type="text" id="space" placeholder="owner/space-name">
+      </div>
+      <div class="btns"><button class="sec" id="probe">Read space</button><button class="sec" id="clearHf">Clear HF session</button></div>
+      <div class="stat" id="sstat">No space loaded. Paste an id, e.g. fffiloni/stable-diffusion-img2img</div><div class="btns"><button class="sec" id="anotherBtn">or use another model</button></div>
+<div id="anotherBox" style="display:none">
+<div class="mtabs"><button class="sec" id="tabSpaces">Spaces</button><button class="sec" id="tabModels">Models</button></div>
+<div class="row"><div><input type="text" id="msearch" placeholder="search..."></div><div><button class="sec" id="mload">Load</button></div></div>
+<div class="stat" id="mstat"></div>
+<div class="mlist" id="mlist"></div>
+<div class="btns"><button class="sec" id="mmore">Load more</button></div>
+</div>
+
+      <div style="margin-top:10px"><label for="hftoken">HF token (optional)</label>
+        <div class="keyrow"><input type="password" id="hftoken" placeholder="hf_... (optional)"><button class="sec" id="hftokenbtn">Save</button></div>
+      </div>
+      <div class="chk"><input type="checkbox" id="rememberToken"><label for="rememberToken" style="margin:0">Remember token in this browser (localStorage)</label></div>
+      <div class="chk"><input type="checkbox" id="rotate" checked><label for="rotate" style="margin:0">Rotate session on every refresh (new session id + cache-bust)</label></div>
+      <div class="chk"><input type="checkbox" id="noStore" checked><label for="noStore" style="margin:0">No-cache requests to HF (no-store)</label></div>
+
+      <div class="row"><div><label for="denoise">Denoise / Strength <span id="dv">0.60</span></label><input type="range" id="denoise" min="0.3" max="0.9" step="0.05" value="0.6" style="width:100%"></div>
+        <div><label for="seed">Seed (0 = random)</label><input type="number" id="seed" value="0"></div>
+      </div>
+
+    </div>
+  </div>
+  <div class="log" id="log"></div>
+  <div class="out" id="out"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const st={b64:null,data:null,w:0,h:0,ep:null,aborted:false};
+const log=(t,bad)=>{$('log').textContent=t;$('log').className='log'+(bad?' bad':'');};
+const hfHeaders=()=>{const h={'Content-Type':'application/json'};const t=$('hftoken').value.trim();if(t)h['Authorization']='Bearer '+t;return h;};
+const PROXIES=[];
+let proxyIdx=0;
+function hfUrl(host,path){
+  const bust='cb='+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  const sep=path.includes('?')?'&':'?';
+  const direct='https://'+host+path+sep+bust;
+  if(!PROXIES.length)return direct;
+  proxyIdx=(proxyIdx+1)%PROXIES.length;
+  return PROXIES[proxyIdx]+encodeURIComponent(direct);
+}
+function fetchHf(host,path,opts={}){
+  const o={...opts,credentials:'omit',cache:$('noStore').checked?'no-store':'default'};
+  o.headers={...(o.headers||{}),'Cache-Control':'no-cache','Pragma':'no-cache'};
+  return fetch(hfUrl(host,path),o);
+}
+function clearSameOriginStorage(){
+  try{
+    document.cookie.split(';').forEach(c=>{const n=c.split('=')[0].trim();if(!n)return;document.cookie=n+'=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/';document.cookie=n+'=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain='+location.hostname;});
+    const keepToken=$('rememberToken').checked;
+    const keep={};
+    try{keep.ui=localStorage.getItem('ui');if(keepToken)keep.hf=localStorage.getItem('hf_token');}catch(e){}
+    localStorage.clear(); sessionStorage.clear();
+    if(keep.ui)localStorage.setItem('ui',keep.ui);
+    if(keep.hf)localStorage.setItem('hf_token',keep.hf);
+    if('caches' in window){caches.keys().then(ks=>ks.forEach(k=>caches.delete(k)));}
+  }catch(e){}
+}
+function newSession(){
+  if(!$('rotate').checked)return;
+  const sid=Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+  try{sessionStorage.setItem('hf_session',sid);}catch(e){}
+  clearSameOriginStorage();
+}
+function load(file){
+  const img=new Image();
+  img.onload=()=>{
+    const box=+$('size').value,k=Math.min(1,box/Math.max(img.width,img.height));
+    const w=Math.max(64,Math.round(img.width*k/64)*64),h=Math.max(64,Math.round(img.height*k/64)*64);
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    c.getContext('2d').drawImage(img,0,0,w,h);
+    const url=c.toDataURL('image/jpeg',0.94);
+    st.data=url;st.b64=url.split(',')[1];st.w=w;st.h=h;
+    $('drop').innerHTML='<img src="'+url+'" alt="source">';
+    $('go').disabled=false;log('Loaded at '+w+' x '+h+' px.');
+  };
+  img.src=URL.createObjectURL(file);
+}
+$('drop').onclick=()=>$('file').click();
+$('drop').ondragover=e=>e.preventDefault();
+$('drop').ondrop=e=>{e.preventDefault();if(e.dataTransfer.files[0])load(e.dataTransfer.files[0]);};
+$('file').onchange=e=>{if(e.target.files[0])load(e.target.files[0]);};
+const hostOf=s=>s.trim().replace('/','-').toLowerCase()+'.hf.space';
+if($('probe'))$('probe').onclick=async()=>{
+  const space=$('space').value.trim();
+  if(!space)return log('Paste a space id first.',true);
+  $('sstat').textContent='reading '+space+' ...';
+  try{
+    const r=await fetchHf(hostOf(space),'/gradio_api/info',{headers:hfHeaders()});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const cfg=await r.json();
+    const eps=cfg.named_endpoints||{};
+    let found=null;
+    for(const [name,def] of Object.entries(eps)){
+      const ps=(def.parameters||[]).map(p=>(p.parameter_name||p.label||'').toLowerCase());
+      const img=ps.findIndex(p=>/image|init|img|source/.test(p));
+      const pr=ps.findIndex(p=>/prompt/.test(p));
+      if(img>-1&&pr>-1){found={name,params:def.parameters,img,pr};break;}
+    }
+    if(!found){$('sstat').textContent='no img2img endpoint found on '+space;return log('That space has no image+prompt endpoint. Try another.',true);}
+    st.ep={space,host:hostOf(space),...found};
+    $('sstat').textContent='ready · endpoint '+(found.name||'/')+' · '+found.params.length+' params';
+    log('Space read: '+(found.name||'/')+'.');
+  }catch(e){$('sstat').textContent='could not read space: '+e.message;log('Probe failed: '+e.message,true);}
+};
+async function uploadToSpace(){
+  const blob=await (await fetch(st.data)).blob();
+  const fd=new FormData();fd.append('files',blob,'input.jpg');
+  const r=await fetch(hfUrl(st.ep.host,'/gradio_api/upload?upload_id=img2img'),{method:'POST',body:fd,credentials:'omit',cache:'no-store',headers:{...(()=>{const t=$('hftoken').value.trim();return t?{Authorization:'Bearer '+t}:{};})()}});
+  const j=await r.json();
+  return Array.isArray(j)?j[0]:j;
+}
+function show(src){
+  const f=document.createElement('figure');const a=document.createElement('a');a.href=src;a.download='result.png';a.target='_blank';a.textContent='save image';
+  const i=document.createElement('img');i.src=src;i.alt='result';f.append(i,a);$('out').appendChild(f);
+}
+async function genSpace(){
+  if(!st.ep){$('go').disabled=false;return log('Read a space first.',true);}
+  st.aborted=false;
+  log('Uploading to '+st.ep.space+'...');
+  let path;try{path=await uploadToSpace();}catch(e){$('go').disabled=false;return log('Upload failed: '+e.message,true);}
+  const den=+$('denoise').value;
+  const seedVal=+$('seed').value||Math.floor(Math.random()*2147483647);
+  const data=st.ep.params.map((p,i)=>{
+    const n=(p.parameter_name||p.label||'').toLowerCase();
+    if(i===st.ep.img)return {path:path,meta:{_type:'gradio.FileData'},orig_name:'input.jpg'};
+    if(i===st.ep.pr)return $('prompt').value;
+    if(/neg/.test(n))return $('neg').value;
+    if(/strength|denois/.test(n))return den;
+    if(/steps/.test(n))return +$('steps').value;
+    if(/seed/.test(n))return seedVal;
+    if(/guid/.test(n))return 7;
+    return p.parameter_default!==undefined?p.parameter_default:null;
+  });
+  log('Generating...');
+  try{
+    const r=await fetchHf(st.ep.host,'/gradio_api/call'+(st.ep.name||''),{method:'POST',headers:hfHeaders(),body:JSON.stringify({data:data})});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const {event_id}=await r.json();
+    const es=await fetchHf(st.ep.host,'/gradio_api/call'+(st.ep.name||'')+'/'+event_id);
+    const txt=await es.text();
+    const imgs=[...txt.matchAll(/"url"\s*:\s*"([^"]+)"/g)].map(m=>m[1]).concat([...txt.matchAll(/"path"\s*:\s*"([^"]+)"/g)].map(m=>'https://'+st.ep.host+'/gradio_api/file='+m[1]));
+    if(!imgs.length)throw new Error('No image returned. '+txt.slice(0,200));
+    imgs.forEach(u=>show(u));log('Done.');
+  }catch(e){log('Failed: '+e.message,true);}
+  $('go').disabled=false;$('stop').disabled=true;
+}
+
+let mMode='spaces', mSkip=0, mQuery='';
+function mUrl(){
+  const q=encodeURIComponent(mQuery);
+  if(mMode==='spaces') return 'https://huggingface.co/api/spaces?limit=100&skip='+mSkip+'&search='+(mQuery?q:'img2img');
+  return 'https://huggingface.co/api/models?pipeline_tag=image-to-image&limit=100&skip='+mSkip+'&sort=downloads&direction=-1'+(mQuery?'&search='+q:'');
+}
+function mHeaders(){const t=$('hftoken').value.trim();return t?{Authorization:'Bearer '+t}:{};}
+async function loadModels(reset){
+  if(reset)mSkip=0;
+  $('mstat').textContent='loading...';
+  $('mlist').style.display='block';
+  try{
+    const r=await fetch(mUrl(),{headers:mHeaders(),cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const arr=await r.json();
+    if(reset)$('mlist').innerHTML='';
+    if(!arr.length){$('mstat').textContent='no results';return;}
+    arr.forEach(it=>{
+      const d=document.createElement('div');d.className='mitem';
+      const id=it.id||'';
+      const meta=it.downloads!=null?('↓ '+(it.downloads||0)):(it.likes!=null?('♥ '+(it.likes||0)):'');
+      d.innerHTML='<b>'+id+'</b><span>'+meta+'</span>';
+      d.onclick=()=>pickModel(id);
+      $('mlist').appendChild(d);
+    });
+    $('mstat').textContent=arr.length+' loaded · total shown ' + $('mlist').children.length;
+    mSkip+=arr.length;
+  }catch(e){$('mstat').textContent='load failed: '+e.message;}
+}
+async function pickModel(id){
+  if(mMode==='spaces'){
+    $('space').value=id;keepUi();$('sstat').textContent='selected '+id;if($('probe'))$('probe').click();return;
+  }
+  $('mstat').textContent='finding space for '+id+'...';
+  try{
+    const r=await fetch('https://huggingface.co/api/spaces?limit=20&search='+encodeURIComponent(id),{headers:mHeaders(),cache:'no-store'});
+    const arr=await r.json();
+    const sp=(arr||[]).find(x=>x&&x.id)||(arr||[])[0];
+    if(sp){$('space').value=sp.id;keepUi();$('sstat').textContent='selected '+sp.id+' for model '+id;if($('probe'))$('probe').click();return;}
+    $('mstat').textContent='no space found for '+id+' — paste its id manually';
+  }catch(e){$('mstat').textContent='find failed: '+e.message;}
+}
+$('anotherBtn').onclick=()=>{const b=$('anotherBox');if(!b)return;const show=b.style.display==='none';b.style.display=show?'block':'none';if($('mlist'))$('mlist').style.display='block';if(show)loadModels(true);};
+$('tabSpaces').onclick=()=>{mMode='spaces';loadModels(true);};
+$('tabModels').onclick=()=>{mMode='models';loadModels(true);};
+$('mload').onclick=()=>{mQuery=$('msearch').value.trim();loadModels(true);};
+$('msearch').onkeydown=e=>{if(e.key==='Enter'){mQuery=$('msearch').value.trim();loadModels(true);}};
+$('mmore').onclick=()=>loadModels(false);
+
+try{
+  const s=JSON.parse(localStorage.getItem('ui')||'{}');
+  if(s.prompt)$('prompt').value=s.prompt;if(s.neg)$('neg').value=s.neg;if(s.denoise)$('denoise').value=s.denoise;if(s.size)$('size').value=s.size;if(s.space)$('space').value=s.space;if(s.seed)$('seed').value=s.seed;
+  const tok=localStorage.getItem('hf_token');if(tok){$('hftoken').value=tok;$('rememberToken').checked=true;}
+}catch(e){}
+$('dv').textContent=(+$('denoise').value).toFixed(2);
+const keepUi=()=>localStorage.setItem('ui',JSON.stringify({prompt:$('prompt').value,neg:$('neg').value,denoise:$('denoise').value,size:$('size').value,space:$('space').value,seed:$('seed').value}));
+$('hftokenbtn').onclick=()=>{const t=$('hftoken').value.trim();if($('rememberToken').checked&&t)localStorage.setItem('hf_token',t);else localStorage.removeItem('hf_token');log('HF token saved (only in this browser).');};
+if($('clearHf'))$('clearHf').onclick=()=>{clearSameOriginStorage();newSession();log('Cleared.');};
+$('refresh').onclick=()=>{keepUi();newSession();location.reload();};
+$('denoise').oninput=()=>{$('dv').textContent=(+$('denoise').value).toFixed(2);keepUi();};
+['prompt','neg','size','space','seed'].forEach(i=>$(i).onchange=keepUi);
+$('go').onclick=async()=>{if(!st.data)return;$('out').innerHTML='';$('go').disabled=true;$('stop').disabled=false;await genSpace();};
+$('stop').onclick=()=>{st.aborted=true;$('go').disabled=false;$('stop').disabled=true;log('Cancelled (request may still finish on server).');};
+$('save').onclick=()=>{
+  const c=document.body.cloneNode(true);c.querySelectorAll('#out').forEach(n=>n.innerHTML='');c.querySelectorAll('#drop img').forEach(i=>i.remove());
+  const html='<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>Make Image Free</title>\n</head>\n<body>\n'+c.innerHTML+'\n</body>\n</html>';
+  const b=new Blob([html],{type:'text/html'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='hf-space-img2img.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+};
+newSession();
+</script>
+<script>(function(){var loc=location.href.replace(/#.*$/,"");var ATTR_NAMES=["data-product-id","data-productid","data-product_id","product-id","productid","product_id","data-source-entity-id","source-entity-id","source_entity_id","data-product","data-metadata","data-meta"];var DATASET_KEYS=["productId","productid","product_id","sourceEntityId","sourceentityid","source_entity_id","product","metadata","meta"];function readProductId(value){if(typeof value!=="string"||value.length===0)return null;if(/^[0-9]{6,}$/.test(value))return value;var match=value.match(/(?:product(?:_|-)?id|source(?:_|-)?entity(?:_|-)?id)["'=:\s]+([0-9]{6,})/i);return match?match[1]:null}function extractProductId(start){for(var node=start;node&&node!==document.body;node=node.parentElement){for(var i=0;i<ATTR_NAMES.length;i++){var attrValue=node.getAttribute&&node.getAttribute(ATTR_NAMES[i]);var attrProductId=readProductId(attrValue);if(attrProductId)return attrProductId}var dataset=node.dataset||null;if(dataset){for(var j=0;j<DATASET_KEYS.length;j++){var dataValue=dataset[DATASET_KEYS[j]];var dataProductId=readProductId(dataValue);if(dataProductId)return dataProductId}}}return null}function isInlineMediaSlotElement(node){return !!(node&&node.getAttribute&&node.getAttribute("data-clippy-inline-media-slot")!==null)}function findInlineMediaSlot(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(isInlineMediaSlotElement(node))return node}return null}function readInlineMediaUrl(node){if(!node)return null;return node.getAttribute&&((node.getAttribute("data-clippy-inline-media-url")||node.getAttribute("data-url")||node.getAttribute("data_url")))||node.href||null}function stripHash(url){return String(url).replace(/#.*$/,"")}function urlsMatch(a,b){if(!a||!b)return false;try{return stripHash(new URL(a,loc).href)===stripHash(new URL(b,loc).href)}catch(_){return stripHash(a)===stripHash(b)}}function isFirstPartyReelUrl(value){try{var url=new URL(value,loc);if(url.protocol!=="https:")return false;var host=url.hostname.toLowerCase();var supported=host==="instagram.com"||host.endsWith(".instagram.com")||host==="facebook.com"||host.endsWith(".facebook.com");return supported&&/\/reels?\//i.test(url.pathname)}catch(_){return false}}function isInlineMediaUrlClick(node,href){var slot=findInlineMediaSlot(node);if(!slot)return false;var slotUrl=readInlineMediaUrl(slot);if(slotUrl)return urlsMatch(href,slotUrl);return isFirstPartyReelUrl(href)}function findDataHref(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(node.getAttribute){var href=node.getAttribute("data-href")||node.getAttribute("data-url");if(href)return{href:href,node:node}}}return null}var nativeOpen=window.open;window.open=function(url){if(parent!==window&&typeof url==="string"&&/^https?:\/\//.test(url)){if(navigator.userActivation&&navigator.userActivation.isActive)parent.postMessage({type:"ecto:usercontent-link-click",href:url},"*");return null}return nativeOpen?nativeOpen.apply(window,arguments):null};document.addEventListener("click",function(e){var target=e.target instanceof Element?e.target:null;if(!target)return;if(parent===window)return;var a=target.closest?target.closest("a[href]"):null;if(a&&a.href&&/^https?:\/\//.test(a.href)&&a.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(a,a.href))return;var productId=extractProductId(target)||extractProductId(a);if(productId){e.preventDefault();parent.postMessage({type:"ecto-artifact-link-click",productId:productId},"*");return}e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:a.href},"*");return}var dataHref=findDataHref(target);if(dataHref&&/^https?:\/\//.test(dataHref.href)&&dataHref.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(dataHref.node,dataHref.href))return;e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:dataHref.href},"*")}},true)})();</script><script>(function(){var FOCUS_TYPE="ecto:artifact-focus-request";var CLOSE_TYPE="ecto:artifact-close-request";function focusArtifactDocument(){var body=document.body;if(!body)return;try{window.focus();}catch(e){}if(!body.hasAttribute("tabindex"))body.setAttribute("tabindex","-1");try{body.focus({preventScroll:true});}catch(e){try{body.focus();}catch(e2){}}}window.addEventListener("message",function(event){if(event.source!==window.parent)return;var data=event.data;if(!data||typeof data!=="object"||data.type!==FOCUS_TYPE)return;if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",focusArtifactDocument,{once:true});return;}focusArtifactDocument();});window.addEventListener("keydown",function(event){if(event.key!=="Escape")return;window.setTimeout(function(){if(event.defaultPrevented)return;window.parent.postMessage({type:CLOSE_TYPE},"*");},0);});})();</script></body>
+</html>
