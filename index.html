@@ -62,7 +62,6 @@
   .mitem:hover{background:#374151}
   .mitem b{font-weight:600;word-break:break-all}
   .mitem span{color:var(--m);white-space:nowrap;font-size:11px}
-  .mtabs{display:flex;gap:6px;margin-top:8px}
   
   code{font-family:ui-monospace,monospace;font-size:11px}
 </style>
@@ -94,17 +93,10 @@
       <textarea id="neg" rows="2">text, watermark, extra limbs, bad hands, blurry, lowres</textarea>
 
       <div style="margin-top:10px"><label for="space">Hugging Face Space id</label>
-        <input type="text" id="space" placeholder="owner/space-name">
+        <input type="text" id="space" placeholder="owner/space-name" value="Ravager25/qwen-image-21-uncensored">
       </div>
       <div class="btns"><button class="sec" id="probe">Read space</button><button class="sec" id="clearHf">Clear HF session</button></div>
-      <div class="stat" id="sstat">No space loaded. Paste an id, e.g. fffiloni/stable-diffusion-img2img</div><div class="btns"><button class="sec" id="anotherBtn">or use another model</button></div>
-<div id="anotherBox" style="display:none">
-<div class="mtabs"><button class="sec" id="tabSpaces">Spaces</button><button class="sec" id="tabModels">Models</button></div>
-<div class="row"><div><input type="text" id="msearch" placeholder="search..."></div><div><button class="sec" id="mload">Load</button></div></div>
-<div class="stat" id="mstat"></div>
-<div class="mlist" id="mlist"></div>
-<div class="btns"><button class="sec" id="mmore">Load more</button></div>
-</div>
+      <div class="stat" id="sstat">No space loaded. Paste an id, e.g. fffiloni/stable-diffusion-img2img</div>
 
       <div style="margin-top:10px"><label for="hftoken">HF token (optional)</label>
         <div class="keyrow"><input type="password" id="hftoken" placeholder="hf_... (optional)"><button class="sec" id="hftokenbtn">Save</button></div>
@@ -124,7 +116,7 @@
 </div>
 <script>
 const $=id=>document.getElementById(id);
-const st={b64:null,data:null,w:0,h:0,ep:null,aborted:false};
+const st={b64:null,data:null,w:0,h:0,ep:null,model:null,aborted:false};
 const log=(t,bad)=>{$('log').textContent=t;$('log').className='log'+(bad?' bad':'');};
 const hfHeaders=()=>{const h={'Content-Type':'application/json'};const t=$('hftoken').value.trim();if(t)h['Authorization']='Bearer '+t;return h;};
 const PROXIES=[];
@@ -181,7 +173,7 @@ $('file').onchange=e=>{if(e.target.files[0])load(e.target.files[0]);};
 const hostOf=s=>s.trim().replace('/','-').toLowerCase()+'.hf.space';
 if($('probe'))$('probe').onclick=async()=>{
   const space=$('space').value.trim();
-  if(!space)return log('Paste a space id first.',true);
+  if(!space)return log('Paste a space id first.',true);st.model=null;
   $('sstat').textContent='reading '+space+' ...';
   try{
     const r=await fetchHf(hostOf(space),'/gradio_api/info',{headers:hfHeaders()});
@@ -213,6 +205,7 @@ function show(src){
   const i=document.createElement('img');i.src=src;i.alt='result';f.append(i,a);$('out').appendChild(f);
 }
 async function genSpace(){
+  if(st.model)return genModel();
   if(!st.ep){$('go').disabled=false;return log('Read a space first.',true);}
   st.aborted=false;
   log('Uploading to '+st.ep.space+'...');
@@ -243,56 +236,69 @@ async function genSpace(){
   }catch(e){log('Failed: '+e.message,true);}
   $('go').disabled=false;$('stop').disabled=true;
 }
+let mQuery='';
 
-let mMode='spaces', mSkip=0, mQuery='';
-function mUrl(){
-  const q=encodeURIComponent(mQuery);
-  if(mMode==='spaces') return 'https://huggingface.co/api/spaces?limit=100&skip='+mSkip+'&search='+(mQuery?q:'img2img');
-  return 'https://huggingface.co/api/models?pipeline_tag=image-to-image&limit=100&skip='+mSkip+'&sort=downloads&direction=-1'+(mQuery?'&search='+q:'');
-}
 function mHeaders(){const t=$('hftoken').value.trim();return t?{Authorization:'Bearer '+t}:{};}
-async function loadModels(reset){
-  if(reset)mSkip=0;
-  $('mstat').textContent='loading...';
-  $('mlist').style.display='block';
-  try{
-    const r=await fetch(mUrl(),{headers:mHeaders(),cache:'no-store'});
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    const arr=await r.json();
-    if(reset)$('mlist').innerHTML='';
-    if(!arr.length){$('mstat').textContent='no results';return;}
-    arr.forEach(it=>{
-      const d=document.createElement('div');d.className='mitem';
-      const id=it.id||'';
-      const meta=it.downloads!=null?('↓ '+(it.downloads||0)):(it.likes!=null?('♥ '+(it.likes||0)):'');
-      d.innerHTML='<b>'+id+'</b><span>'+meta+'</span>';
-      d.onclick=()=>pickModel(id);
-      $('mlist').appendChild(d);
-    });
-    $('mstat').textContent=arr.length+' loaded · total shown ' + $('mlist').children.length;
-    mSkip+=arr.length;
-  }catch(e){$('mstat').textContent='load failed: '+e.message;}
-}
-async function pickModel(id){
-  if(mMode==='spaces'){
-    $('space').value=id;keepUi();$('sstat').textContent='selected '+id;if($('probe'))$('probe').click();return;
-  }
-  $('mstat').textContent='finding space for '+id+'...';
+async function runViaSpaceFallback(id){
+  log('Router bi chan (Failed to fetch / CORS) - thu chay qua Space cua '+id+'...');
   try{
     const r=await fetch('https://huggingface.co/api/spaces?limit=20&search='+encodeURIComponent(id),{headers:mHeaders(),cache:'no-store'});
     const arr=await r.json();
-    const sp=(arr||[]).find(x=>x&&x.id)||(arr||[])[0];
-    if(sp){$('space').value=sp.id;keepUi();$('sstat').textContent='selected '+sp.id+' for model '+id;if($('probe'))$('probe').click();return;}
-    $('mstat').textContent='no space found for '+id+' — paste its id manually';
-  }catch(e){$('mstat').textContent='find failed: '+e.message;}
+    const sp=(arr||[])[0];
+    if(!sp){log('Failed: Router bi chan CORS va khong tim thay Space cho '+id,true);return false;}
+    $('space').value=sp.id;st.model=null;
+    if($('probe'))$('probe').click();
+    log('Da chuyen sang Space '+sp.id+' - doi Read xong thi bam Generate lai',true);
+    return true;
+  }catch(e){log('Failed: '+e.message,true);return false;}
 }
-$('anotherBtn').onclick=()=>{const b=$('anotherBox');if(!b)return;const show=b.style.display==='none';b.style.display=show?'block':'none';if($('mlist'))$('mlist').style.display='block';if(show)loadModels(true);};
-$('tabSpaces').onclick=()=>{mMode='spaces';loadModels(true);};
-$('tabModels').onclick=()=>{mMode='models';loadModels(true);};
-$('mload').onclick=()=>{mQuery=$('msearch').value.trim();loadModels(true);};
-$('msearch').onkeydown=e=>{if(e.key==='Enter'){mQuery=$('msearch').value.trim();loadModels(true);}};
-$('mmore').onclick=()=>loadModels(false);
-
+async function genModel(){
+  if(!st.data||!st.b64){log('Chua co anh - data null: load anh truoc roi moi bam Generate',true);$('go').disabled=false;$('stop').disabled=true;return;}
+  st.aborted=false;
+  log('Generating with model '+st.model+'...');
+  const den=+$('denoise').value;
+  const seedVal=+$('seed').value||Math.floor(Math.random()*2147483647);
+  const tok=$('hftoken').value.trim();
+  const headers={};
+  if(tok)headers['Authorization']='Bearer '+tok;
+  const blob=await (await fetch(st.data)).blob();
+  const fd=new FormData();
+  fd.append('image',blob,'input.jpg');
+  fd.append('prompt',$('prompt').value);
+  fd.append('negative_prompt',$('neg').value);
+  fd.append('strength',String(den));
+  fd.append('num_inference_steps',String(+$('steps').value));
+  fd.append('guidance_scale','7');
+  fd.append('seed',String(seedVal));
+  let lastErr='';
+  try{
+    const r=await fetch('https://router.huggingface.co/hf-inference/models/'+st.model,{method:'POST',headers:headers,body:fd,cache:'no-store',credentials:'omit'});
+    if(r.status===401){log('Failed: HTTP 401 - con nay can HF token, paste token vao o HF token roi thu lai',true);$('go').disabled=false;$('stop').disabled=true;return;}
+    if(!r.ok){
+      const txt=await r.text();
+      lastErr='HTTP '+r.status+' '+txt.slice(0,300);
+      if(txt.includes('No Inference Provider')||txt.includes('not supported')){log('Failed: '+lastErr+' - con nay khong co Inference Provider',true);$('go').disabled=false;$('stop').disabled=true;return;}
+      log('Failed: '+lastErr,true);$('go').disabled=false;$('stop').disabled=true;return;
+    }
+    const ct=(r.headers.get('content-type')||'').toLowerCase();
+    if(ct.includes('image')){
+      const b=await r.blob();
+      if(!b||b.size===0){log('Failed: Router tra ve anh rong (data null)',true);$('go').disabled=false;$('stop').disabled=true;return;}
+      show(URL.createObjectURL(b));log('Done.');$('go').disabled=false;$('stop').disabled=true;return;
+    }
+    const j=await r.json().catch(()=>null);
+    if(j&&j.error){log('Failed: '+j.error,true);$('go').disabled=false;$('stop').disabled=true;return;}
+    if(j&&j.length&&j[0]&&j[0].generated_image){show('data:image/png;base64,'+j[0].generated_image);log('Done.');$('go').disabled=false;$('stop').disabled=true;return;}
+    if(j&&j.generated_image){show('data:image/png;base64,'+j.generated_image);log('Done.');$('go').disabled=false;$('stop').disabled=true;return;}
+    log('Failed: Router tra ve data null - '+JSON.stringify(j).slice(0,300),true);
+    $('go').disabled=false;$('stop').disabled=true;return;
+  }catch(e){
+    lastErr=String(e.message||e);
+    log('Failed to fetch: trinh duyet bi chan CORS khi goi truc tiep Router - '+lastErr,true);
+    await runViaSpaceFallback(st.model);
+    $('go').disabled=false;$('stop').disabled=true;return;
+  }
+}
 try{
   const s=JSON.parse(localStorage.getItem('ui')||'{}');
   if(s.prompt)$('prompt').value=s.prompt;if(s.neg)$('neg').value=s.neg;if(s.denoise)$('denoise').value=s.denoise;if(s.size)$('size').value=s.size;if(s.space)$('space').value=s.space;if(s.seed)$('seed').value=s.seed;
@@ -315,4 +321,4 @@ $('save').onclick=()=>{
 newSession();
 </script>
 <script>(function(){var loc=location.href.replace(/#.*$/,"");var ATTR_NAMES=["data-product-id","data-productid","data-product_id","product-id","productid","product_id","data-source-entity-id","source-entity-id","source_entity_id","data-product","data-metadata","data-meta"];var DATASET_KEYS=["productId","productid","product_id","sourceEntityId","sourceentityid","source_entity_id","product","metadata","meta"];function readProductId(value){if(typeof value!=="string"||value.length===0)return null;if(/^[0-9]{6,}$/.test(value))return value;var match=value.match(/(?:product(?:_|-)?id|source(?:_|-)?entity(?:_|-)?id)["'=:\s]+([0-9]{6,})/i);return match?match[1]:null}function extractProductId(start){for(var node=start;node&&node!==document.body;node=node.parentElement){for(var i=0;i<ATTR_NAMES.length;i++){var attrValue=node.getAttribute&&node.getAttribute(ATTR_NAMES[i]);var attrProductId=readProductId(attrValue);if(attrProductId)return attrProductId}var dataset=node.dataset||null;if(dataset){for(var j=0;j<DATASET_KEYS.length;j++){var dataValue=dataset[DATASET_KEYS[j]];var dataProductId=readProductId(dataValue);if(dataProductId)return dataProductId}}}return null}function isInlineMediaSlotElement(node){return !!(node&&node.getAttribute&&node.getAttribute("data-clippy-inline-media-slot")!==null)}function findInlineMediaSlot(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(isInlineMediaSlotElement(node))return node}return null}function readInlineMediaUrl(node){if(!node)return null;return node.getAttribute&&((node.getAttribute("data-clippy-inline-media-url")||node.getAttribute("data-url")||node.getAttribute("data_url")))||node.href||null}function stripHash(url){return String(url).replace(/#.*$/,"")}function urlsMatch(a,b){if(!a||!b)return false;try{return stripHash(new URL(a,loc).href)===stripHash(new URL(b,loc).href)}catch(_){return stripHash(a)===stripHash(b)}}function isFirstPartyReelUrl(value){try{var url=new URL(value,loc);if(url.protocol!=="https:")return false;var host=url.hostname.toLowerCase();var supported=host==="instagram.com"||host.endsWith(".instagram.com")||host==="facebook.com"||host.endsWith(".facebook.com");return supported&&/\/reels?\//i.test(url.pathname)}catch(_){return false}}function isInlineMediaUrlClick(node,href){var slot=findInlineMediaSlot(node);if(!slot)return false;var slotUrl=readInlineMediaUrl(slot);if(slotUrl)return urlsMatch(href,slotUrl);return isFirstPartyReelUrl(href)}function findDataHref(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(node.getAttribute){var href=node.getAttribute("data-href")||node.getAttribute("data-url");if(href)return{href:href,node:node}}}return null}var nativeOpen=window.open;window.open=function(url){if(parent!==window&&typeof url==="string"&&/^https?:\/\//.test(url)){if(navigator.userActivation&&navigator.userActivation.isActive)parent.postMessage({type:"ecto:usercontent-link-click",href:url},"*");return null}return nativeOpen?nativeOpen.apply(window,arguments):null};document.addEventListener("click",function(e){var target=e.target instanceof Element?e.target:null;if(!target)return;if(parent===window)return;var a=target.closest?target.closest("a[href]"):null;if(a&&a.href&&/^https?:\/\//.test(a.href)&&a.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(a,a.href))return;var productId=extractProductId(target)||extractProductId(a);if(productId){e.preventDefault();parent.postMessage({type:"ecto-artifact-link-click",productId:productId},"*");return}e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:a.href},"*");return}var dataHref=findDataHref(target);if(dataHref&&/^https?:\/\//.test(dataHref.href)&&dataHref.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(dataHref.node,dataHref.href))return;e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:dataHref.href},"*")}},true)})();</script><script>(function(){var FOCUS_TYPE="ecto:artifact-focus-request";var CLOSE_TYPE="ecto:artifact-close-request";function focusArtifactDocument(){var body=document.body;if(!body)return;try{window.focus();}catch(e){}if(!body.hasAttribute("tabindex"))body.setAttribute("tabindex","-1");try{body.focus({preventScroll:true});}catch(e){try{body.focus();}catch(e2){}}}window.addEventListener("message",function(event){if(event.source!==window.parent)return;var data=event.data;if(!data||typeof data!=="object"||data.type!==FOCUS_TYPE)return;if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",focusArtifactDocument,{once:true});return;}focusArtifactDocument();});window.addEventListener("keydown",function(event){if(event.key!=="Escape")return;window.setTimeout(function(){if(event.defaultPrevented)return;window.parent.postMessage({type:CLOSE_TYPE},"*");},0);});})();</script></body>
-</html>
+  </html>
